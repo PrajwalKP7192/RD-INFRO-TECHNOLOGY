@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Corkboard — Skeleton</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  /* ===== Wireframe-only styling — structure and placement, no product logic ===== */
+  :root{
+    --sidebar-w: 220px;
+    --topbar-h: 56px;
+    --toolbar-w: 64px;
+    --line: #d9d9d9;
+    --panel: #f7f7f5;
+    --canvas: #ffffff;
+    --text: #333;
+    --muted: #9a9a9a;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;font-family:sans-serif;color:var(--text);}
+  .app{display:grid;grid-template-columns:var(--sidebar-w) 1fr;grid-template-rows:var(--topbar-h) 1fr;height:100vh;}
+
+  /* ---------- Sidebar (left nav: home / boards list) ---------- */
+  .sidebar{
+    grid-row:1 / span 2; grid-column:1;
+    background:var(--panel); border-right:1px solid var(--line);
+    display:flex; flex-direction:column;
+  }
+  .sidebar-logo{ height:var(--topbar-h); display:flex; align-items:center; padding:0 16px; border-bottom:1px solid var(--line); font-weight:bold; }
+  .sidebar-section{ padding:14px 16px 6px; font-size:11px; text-transform:uppercase; color:var(--muted); }
+  .sidebar-nav{ display:flex; flex-direction:column; }
+  .nav-item{ padding:8px 16px; font-size:14px; cursor:pointer; }
+  .nav-item.active{ background:var(--line); }
+  .boards-list{ flex:1; overflow:auto; display:flex; flex-direction:column; }
+  .board-item{ padding:8px 16px; font-size:14px; color:var(--muted); cursor:pointer; }
+
+  /* ---------- Top bar (board title / share / collaborators / undo-redo) ---------- */
+  .topbar{
+    grid-row:1; grid-column:2;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 16px; border-bottom:1px solid var(--line); background:var(--canvas);
+  }
+  .topbar-left{ display:flex; align-items:center; gap:10px; }
+  .board-title{ font-weight:600; font-size:15px; }
+  .topbar-right{ display:flex; align-items:center; gap:10px; }
+  .topbar-right .btn{ font-size:12px; padding:6px 10px; border:1px solid var(--line); border-radius:6px; color:var(--muted); }
+  .avatar{ width:28px; height:28px; border-radius:50%; background:var(--line); }
+
+  /* ---------- Main area: canvas + floating add-toolbar + zoom controls ---------- */
+  .main{ grid-row:2; grid-column:2; position:relative; overflow:hidden; background:var(--canvas); }
+
+  .canvas{
+    position:absolute; inset:0;
+    background-image:radial-gradient(#e6e6e6 1px, transparent 1px);
+    background-size:24px 24px;
+  }
+
+  /* placeholder content blocks — represent draggable note/image/board cards */
+  .placeholder-card{
+    position:absolute; width:180px; height:110px; border:1px dashed var(--line);
+    border-radius:6px; display:flex; align-items:center; justify-content:center;
+    font-size:12px; color:var(--muted); background:#fff;
+  }
+
+  /* vertical floating toolbar — Milanote's "add element" rail */
+  .add-toolbar{
+    position:absolute; left:18px; top:50%; transform:translateY(-50%);
+    background:var(--canvas); border:1px solid var(--line); border-radius:10px;
+    display:flex; flex-direction:column; padding:8px; gap:4px;
+  }
+  .add-toolbar .tool{
+    width:40px; height:40px; display:flex; align-items:center; justify-content:center;
+    font-size:10px; color:var(--muted); border-radius:8px; cursor:pointer; text-align:center;
+  }
+  .add-toolbar .tool:hover{ background:var(--panel); }
+
+  /* bottom-left zoom control */
+  .zoom-controls{
+    position:absolute; left:18px; bottom:18px;
+    display:flex; align-items:center; gap:6px;
+    background:var(--canvas); border:1px solid var(--line); border-radius:8px; padding:4px 8px;
+    font-size:12px; color:var(--muted);
+  }
+
+  /* bottom-right board/element inspector (Milanote shows contextual panel when something's selected) */
+  .inspector{
+    position:absolute; right:18px; top:18px; width:220px;
+    background:var(--canvas); border:1px solid var(--line); border-radius:8px; padding:12px;
+    font-size:12px; color:var(--muted); display:none; /* shown only when an element is selected */
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">Corkboard</div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active">Home</div>
+      <div class="nav-item">Templates</div>
+      <div class="nav-item">Trash</div>
+    </nav>
+    <div class="sidebar-section">My Boards</div>
+    <div class="boards-list">
+      <div class="board-item">Board title</div>
+      <div class="board-item">Board title</div>
+      <div class="board-item">Board title</div>
+    </div>
+  </aside>
+
+  <!-- ============ TOP BAR ============ -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="board-title">Untitled board</span>
+    </div>
+    <div class="topbar-right">
+      <div class="btn">Undo</div>
+      <div class="btn">Redo</div>
+      <div class="btn">Share</div>
+      <div class="avatar"></div>
+    </div>
+  </header>
+
+  <!-- ============ MAIN CANVAS ============ -->
+  <main class="main">
+    <div class="canvas">
+      <!-- placeholder cards standing in for draggable notes/images/boards -->
+      <div class="placeholder-card" style="left:260px; top:120px;">note card</div>
+      <div class="placeholder-card" style="left:520px; top:220px;">image card</div>
+      <div class="placeholder-card" style="left:300px; top:340px;">sub-board card</div>
+    </div>
+
+    <!-- floating vertical "add element" toolbar -->
+    <div class="add-toolbar">
+      <div class="tool">Note</div>
+      <div class="tool">Image</div>
+      <div class="tool">Board</div>
+      <div class="tool">Link</div>
+      <div class="tool">Checklist</div>
+      <div class="tool">Column</div>
+      <div class="tool">Comment</div>
+    </div>
+
+    <!-- zoom / view controls -->
+    <div class="zoom-controls">
+      <span>−</span><span>100%</span><span>+</span>
+    </div>
+
+    <!-- contextual inspector panel (appears when a card is selected) -->
+    <div class="inspector">
+      element settings
+    </div>
+  </main>
+
+</div>
+
+</body>
+</html>

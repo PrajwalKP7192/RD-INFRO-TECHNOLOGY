@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Corkboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --canvas-bg:#1e2226;
+    --canvas-dot:rgba(255,255,255,0.07);
+    --chrome-bg:#24282d;
+    --chrome-bg-2:#2b3036;
+    --chrome-border:#383e45;
+    --text-primary:#ede9df;
+    --text-muted:#8d9399;
+    --accent:#e8b34c;
+    --accent-dim:#e8b34c33;
+    --danger:#e2685c;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--canvas-bg);
+    font-family:'Inter',sans-serif;color:var(--text-primary);}
+  .app{display:flex;flex-direction:column;height:100vh;width:100vw;}
+  button,input{font-family:inherit;}
+
+  /* ---------- Auth screen ---------- */
+  .auth-screen{
+    position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background-color:var(--canvas-bg);
+    background-image:radial-gradient(var(--canvas-dot) 1.5px, transparent 1.5px);
+    background-size:28px 28px;z-index:200;
+  }
+  .auth-card{
+    width:340px;background:var(--chrome-bg);border:1px solid var(--chrome-border);
+    border-radius:14px;padding:30px 28px;box-shadow:0 12px 40px rgba(0,0,0,0.45);
+  }
+  .auth-brand{display:flex;align-items:center;gap:8px;margin-bottom:22px;}
+  .auth-brand .pin{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent-dim);}
+  .auth-brand h1{font-family:'Space Grotesk',sans-serif;font-size:19px;font-weight:600;margin:0;}
+  .auth-subtitle{margin:-8px 0 18px;font-size:12.5px;line-height:1.5;color:var(--text-muted);}
+  .auth-tabs{display:flex;gap:4px;background:var(--chrome-bg-2);border-radius:9px;padding:3px;margin-bottom:20px;}
+  .auth-tab{flex:1;text-align:center;padding:8px 0;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;color:var(--text-muted);}
+  .auth-tab.active{background:var(--accent);color:#241c0a;}
+  .auth-field{margin-bottom:14px;}
+  .auth-field label{display:block;font-size:12px;color:var(--text-muted);margin-bottom:6px;}
+  .auth-field input{
+    width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--chrome-border);
+    background:var(--canvas-bg);color:var(--text-primary);font-size:13.5px;outline:none;
+  }
+  .auth-field input:focus{border-color:var(--accent);}
+  .auth-submit{
+    width:100%;padding:11px 0;border-radius:8px;border:none;background:var(--accent);
+    color:#241c0a;font-weight:600;font-size:14px;cursor:pointer;margin-top:6px;
+  }
+  .auth-submit:hover{filter:brightness(1.05);}
+  .auth-submit:disabled{opacity:0.6;cursor:default;}
+  .auth-msg{font-size:12.5px;margin-top:12px;line-height:1.5;text-align:center;}
+  .auth-msg.error{color:var(--danger);}
+  .auth-msg.ok{color:#7fd6a9;}
+  .auth-hint{margin-top:12px;font-size:12px;line-height:1.5;color:var(--text-muted);text-align:center;}
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{
+    height:58px;flex:0 0 58px;display:flex;align-items:center;gap:18px;
+    padding:0 18px;background:var(--chrome-bg);border-bottom:1px solid var(--chrome-border);
+    z-index:50;position:relative;
+  }
+  .brand{display:flex;align-items:center;gap:8px;margin-right:8px;}
+  .brand .pin{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent-dim);}
+  .brand h1{font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:600;margin:0;letter-spacing:0.2px;}
+
+  .divider{width:1px;height:26px;background:var(--chrome-border);}
+
+  .swatches{display:flex;gap:7px;align-items:center;}
+  .swatch{
+    width:24px;height:24px;border-radius:6px;cursor:pointer;border:2px solid rgba(255,255,255,0.15);
+    transition:transform .12s ease, border-color .12s ease;
+  }
+  .swatch:hover{transform:translateY(-2px);border-color:rgba(255,255,255,0.4);}
+
+  .tool-btn{
+    display:flex;align-items:center;gap:7px;background:var(--chrome-bg-2);
+    border:1px solid var(--chrome-border);color:var(--text-primary);
+    padding:8px 13px;border-radius:8px;font-size:13px;font-family:'Inter',sans-serif;font-weight:500;
+    cursor:pointer;transition:background .12s ease,border-color .12s ease;white-space:nowrap;
+  }
+  .tool-btn:hover{background:#333941;}
+  .tool-btn.active{background:var(--accent-dim);border-color:var(--accent);color:var(--accent);}
+  .tool-btn svg{width:15px;height:15px;flex:0 0 auto;}
+
+  .spacer{flex:1;}
+
+  .zoom-group{display:flex;align-items:center;gap:2px;background:var(--chrome-bg-2);border:1px solid var(--chrome-border);border-radius:8px;padding:3px;}
+  .zoom-group button{
+    width:26px;height:26px;border:none;background:transparent;color:var(--text-primary);
+    border-radius:6px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;
+  }
+  .zoom-group button:hover{background:#3a4048;}
+  .zoom-pct{font-size:12px;color:var(--text-muted);min-width:38px;text-align:center;}
+
+  .save-status{font-size:12px;color:var(--text-muted);min-width:90px;text-align:right;}
+  .save-status.saving{color:var(--accent);}
+  .toolbar-meta{display:flex;align-items:center;gap:10px;}
+  .metric-pill{
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:112px;padding:6px 10px;border-radius:999px;
+    background:var(--chrome-bg-2);border:1px solid var(--chrome-border);
+    color:var(--text-muted);font-size:12px;
+  }
+
+  .user-chip{
+    display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:20px;
+    background:var(--chrome-bg-2);border:1px solid var(--chrome-border);font-size:12.5px;color:var(--text-muted);
+  }
+  .user-chip button{
+    background:transparent;border:none;color:var(--text-primary);cursor:pointer;font-size:12px;
+    padding:5px 10px;border-radius:14px;font-weight:500;
+  }
+  .user-chip button:hover{background:#3a4048;}
+
+  /* ---------- Canvas ---------- */
+  .canvas-wrap{flex:1;position:relative;overflow:hidden;cursor:grab;}
+  .canvas-wrap.panning{cursor:grabbing;}
+  .canvas-wrap.connect-mode{cursor:crosshair;}
+
+  .world{
+    position:absolute;top:0;left:0;width:6000px;height:4200px;
+    background-image:radial-gradient(var(--canvas-dot) 1.5px, transparent 1.5px);
+    background-size:28px 28px;
+    transform-origin:0 0;
+  }
+
+  svg.connections{position:absolute;top:0;left:0;width:6000px;height:4200px;pointer-events:none;overflow:visible;}
+  svg.connections path{pointer-events:stroke;cursor:pointer;}
+  svg.connections .conn-hit{stroke:transparent;stroke-width:16;fill:none;pointer-events:stroke;}
+  svg.connections .conn-line{stroke:#c9cdd2;stroke-width:2;fill:none;transition:stroke .1s ease;}
+  svg.connections g.conn-group:hover .conn-line{stroke:var(--danger);stroke-width:2.5;}
+
+  .note{
+    position:absolute;min-width:160px;min-height:110px;border-radius:10px;
+    display:flex;flex-direction:column;box-shadow:0 3px 10px rgba(0,0,0,0.35), 0 1px 0 rgba(255,255,255,0.08) inset;
+    border:1.5px solid transparent;user-select:none;
+  }
+  .note.selected-source{outline:2.5px solid var(--accent);outline-offset:2px;}
+  .note-head{
+    height:22px;flex:0 0 22px;cursor:grab;display:flex;align-items:center;justify-content:flex-end;
+    padding:0 6px;opacity:0;transition:opacity .12s ease;
+  }
+  .note:hover .note-head{opacity:1;}
+  .note-head:active{cursor:grabbing;}
+  .note-del{
+    width:18px;height:18px;border-radius:5px;border:none;background:rgba(0,0,0,0.15);
+    color:inherit;font-size:12px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    opacity:0.7;
+  }
+  .note-del:hover{opacity:1;background:rgba(0,0,0,0.3);}
+  .note-body{
+    flex:1;padding:6px 12px 12px 12px;font-size:13.5px;line-height:1.45;
+    outline:none;overflow:auto;font-family:'Inter',sans-serif;white-space:pre-wrap;word-break:break-word;
+  }
+  .note-body:empty:before{content:attr(data-placeholder);opacity:0.45;}
+  .resize-handle{
+    position:absolute;right:2px;bottom:2px;width:14px;height:14px;cursor:nwse-resize;opacity:0;
+  }
+  .note:hover .resize-handle{opacity:0.55;}
+  .resize-handle svg{width:100%;height:100%;}
+
+  .conn-del-btn{
+    position:absolute;width:20px;height:20px;border-radius:50%;background:var(--danger);
+    color:#fff;border:none;font-size:13px;line-height:1;cursor:pointer;display:none;
+    align-items:center;justify-content:center;transform:translate(-50%,-50%);z-index:10;
+  }
+
+  .hint-banner{
+    position:absolute;top:14px;left:50%;transform:translateX(-50%);
+    background:var(--chrome-bg);border:1px solid var(--chrome-border);color:var(--text-primary);
+    padding:9px 16px;border-radius:20px;font-size:12.5px;display:none;align-items:center;gap:8px;
+    box-shadow:0 4px 14px rgba(0,0,0,0.3);z-index:40;
+  }
+  .hint-banner.show{display:flex;}
+  .hint-banner b{color:var(--accent);}
+
+  .empty-state{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:var(--text-muted);
+    pointer-events:none;
+  }
+  .empty-state h2{font-family:'Space Grotesk',sans-serif;color:var(--text-primary);font-weight:600;font-size:20px;margin:0 0 6px;}
+  .empty-state p{margin:0;font-size:13px;}
+
+  @media (max-width: 900px){
+    .toolbar{
+      height:auto;flex-wrap:wrap;gap:10px;padding:12px 14px;
+    }
+    .divider{display:none;}
+    .swatches{order:3;width:100%;flex-wrap:wrap;}
+    .spacer{display:none;}
+    .toolbar-meta{margin-left:auto;}
+    .user-chip{margin-left:auto;}
+  }
+
+  @media (max-width: 640px){
+    .auth-card{width:min(92vw, 340px);padding:24px 20px;}
+    .toolbar-meta{width:100%;justify-content:space-between;order:4;}
+    .zoom-group{margin-left:auto;}
+    .user-chip{width:100%;justify-content:space-between;order:5;}
+    .metric-pill{min-width:0;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ AUTH SCREEN ============ -->
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="auth-brand"><div class="pin"></div><h1>Corkboard</h1></div>
+    <p class="auth-subtitle">Plan ideas, connect notes, and save a private board to your account.</p>
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="tabSignin">Sign in</div>
+      <div class="auth-tab" id="tabSignup">Sign up</div>
+    </div>
+    <div class="auth-field">
+      <label>Email</label>
+      <input type="email" id="authEmail" placeholder="you@example.com" autocomplete="email">
+    </div>
+    <div class="auth-field">
+      <label>Password</label>
+      <input type="password" id="authPassword" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <div class="auth-field" id="authConfirmWrap" style="display:none;">
+      <label>Confirm password</label>
+      <input type="password" id="authConfirm" placeholder="Repeat your password" autocomplete="new-password">
+    </div>
+    <button class="auth-submit" id="authSubmit">Sign in</button>
+    <div class="auth-msg" id="authMsg"></div>
+    <div class="auth-hint">Use a password with at least 6 characters.</div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div class="app" id="appRoot" style="display:none;">
+  <div class="toolbar">
+    <div class="brand"><div class="pin"></div><h1>Corkboard</h1></div>
+    <div class="divider"></div>
+    <div class="swatches" id="swatches"></div>
+    <div class="divider"></div>
+    <button class="tool-btn" id="connectBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.5 8.5l7 7"/></svg>
+      Connect
+    </button>
+    <button class="tool-btn" id="clearBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg>
+      Clear board
+    </button>
+    <div class="spacer"></div>
+    <div class="zoom-group">
+      <button id="zoomOut">−</button>
+      <span class="zoom-pct" id="zoomPct">100%</span>
+      <button id="zoomIn">+</button>
+      <button id="zoomReset" title="Reset view">⤾</button>
+    </div>
+    <div class="toolbar-meta">
+      <div class="metric-pill" id="boardStats">0 notes • 0 links</div>
+      <div class="save-status" id="saveStatus">Saved</div>
+    </div>
+    <div class="user-chip">
+      <span id="userEmail"></span>
+      <button id="logoutBtn">Log out</button>
+    </div>
+  </div>
+
+  <div class="canvas-wrap" id="canvasWrap">
+    <div class="hint-banner" id="hintBanner">Click a note, then click another to <b>connect</b> them. Click Connect again to stop.</div>
+    <div class="empty-state" id="emptyState">
+      <h2>Your board is empty</h2>
+      <p>Pick a color above, or double-click anywhere to drop a note.</p>
+    </div>
+    <div class="world" id="world">
+      <svg class="connections" id="connSvg"></svg>
+      <button class="conn-del-btn" id="connDelBtn">×</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_BASE = window.location.protocol === 'file:'
+  ? 'http://localhost:5050/api'
+  : `${window.location.origin}/api`;
+const TOKEN_KEY = 'corkboardToken';
+
+(function(){
+  const COLORS = [
+    {name:'yellow', bg:'#f5d868', border:'#d9b93f', text:'#2b2410'},
+    {name:'coral',  bg:'#f2957c', border:'#d97256', text:'#3a1c12'},
+    {name:'mint',   bg:'#8fd9bd', border:'#5cbf9a', text:'#12332a'},
+    {name:'sky',    bg:'#8ec3f0', border:'#5b9bd9', text:'#12283f'},
+    {name:'lavender', bg:'#c9a8e9', border:'#a67bd1', text:'#2c1740'},
+    {name:'paper',  bg:'#f4f1e8', border:'#d8d2bf', text:'#2a2a2a'},
+  ];
+
+  // ---------- DOM refs ----------
+  const authScreen = document.getElementById('authScreen');
+  const appRoot = document.getElementById('appRoot');
+  const tabSignin = document.getElementById('tabSignin');
+  const tabSignup = document.getElementById('tabSignup');
+  const authEmail = document.getElementById('authEmail');
+  const authPassword = document.getElementById('authPassword');
+  const authConfirm = document.getElementById('authConfirm');
+  const authConfirmWrap = document.getElementById('authConfirmWrap');
+  const authSubmit = document.getElementById('authSubmit');
+  const authMsg = document.getElementById('authMsg');
+  const userEmail = document.getElementById('userEmail');
+  const logoutBtn = document.getElementById('logoutBtn');
+
+  const canvasWrap = document.getElementById('canvasWrap');
+  const world = document.getElementById('world');
+  const connSvg = document.getElementById('connSvg');
+  const connDelBtn = document.getElementById('connDelBtn');
+  const swatchesEl = document.getElementById('swatches');
+  const connectBtn = document.getElementById('connectBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const hintBanner = document.getElementById('hintBanner');
+  const emptyState = document.getElementById('emptyState');
+  const saveStatus = document.getElementById('saveStatus');
+  const boardStats = document.getElementById('boardStats');
+  const zoomPct = document.getElementById('zoomPct');
+
+  let authMode = 'signin'; // or 'signup'
+  let currentUser = null;
+  let state = { notes: [], connections: [] };
+  let view = { x: -1700, y: -1300, scale: 1 };
+  let connectMode = false;
+  let pendingSource = null;
+  let noteEls = new Map();
+  let saveTimer = null;
+  let hoveredConnId = null;
+  let boardLoaded = false;
+
+  async function apiFetch(path, options = {}){
+    const headers = { ...(options.headers || {}) };
+    if(options.body && !headers['Content-Type']){
+      headers['Content-Type'] = 'application/json';
+    }
+
+    const token = localStorage.getItem(TOKEN_KEY);
+    if(token){
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    let response;
+    try{
+      response = await fetch(`${API_BASE}${path}`, {
+        ...options,
+        headers
+      });
+    }catch(e){
+      throw new Error('Could not reach the Corkboard server. Start the backend and open http://localhost:5050.');
+    }
+
+    let data = null;
+    const contentType = response.headers.get('content-type') || '';
+    if(contentType.includes('application/json')){
+      data = await response.json();
+    }
+
+    if(!response.ok){
+      const message = data?.error || 'Could not reach the Corkboard backend correctly. Start the backend and open http://localhost:5050.';
+      const error = new Error(message);
+      error.status = response.status;
+      throw error;
+    }
+
+    return data;
+  }
+
+  function resetBoardState(){
+    state = { notes: [], connections: [] };
+    noteEls.forEach(el => el.remove());
+    noteEls.clear();
+    pendingSource = null;
+    hoveredConnId = null;
+    connSvg.innerHTML = '';
+    connDelBtn.style.display = 'none';
+    updateEmptyState();
+    updateBoardStats();
+  }
+
+  function completeAuth(authData){
+    localStorage.setItem(TOKEN_KEY, authData.token);
+    currentUser = authData.user;
+    boardLoaded = false;
+    saveStatus.textContent = 'Saved';
+    saveStatus.classList.remove('saving');
+    authPassword.value = '';
+    showApp();
+  }
+
+  function endSession(message){
+    localStorage.removeItem(TOKEN_KEY);
+    currentUser = null;
+    boardLoaded = false;
+    clearTimeout(saveTimer);
+    resetBoardState();
+    showAuth(message);
+  }
+
+  // =========================================================
+  //  AUTH
+  // =========================================================
+  function setAuthMode(mode){
+    authMode = mode;
+    tabSignin.classList.toggle('active', mode==='signin');
+    tabSignup.classList.toggle('active', mode==='signup');
+    authSubmit.textContent = mode==='signin' ? 'Sign in' : 'Create account';
+    authConfirmWrap.style.display = mode === 'signup' ? 'block' : 'none';
+    authMsg.textContent = '';
+    authMsg.className = 'auth-msg';
+  }
+  tabSignin.addEventListener('click', ()=> setAuthMode('signin'));
+  tabSignup.addEventListener('click', ()=> setAuthMode('signup'));
+
+  authSubmit.addEventListener('click', async ()=>{
+    const email = authEmail.value.trim();
+    const password = authPassword.value;
+    if(!email || !password){
+      authMsg.textContent = 'Enter an email and password.';
+      authMsg.className = 'auth-msg error';
+      return;
+    }
+    if(authMode === 'signup' && password !== authConfirm.value){
+      authMsg.textContent = 'Passwords do not match.';
+      authMsg.className = 'auth-msg error';
+      return;
+    }
+    authSubmit.disabled = true;
+    authMsg.textContent = '';
+    authMsg.className = 'auth-msg';
+    try{
+      const body = JSON.stringify({ email, password });
+      const path = authMode === 'signin' ? '/auth/login' : '/auth/signup';
+      const data = await apiFetch(path, { method: 'POST', body });
+
+      if(authMode === 'signup'){
+        authMsg.textContent = 'Account created. Loading your board...';
+        authMsg.className = 'auth-msg ok';
+      }
+
+      completeAuth(data);
+      authEmail.value = email;
+    }catch(e){
+      authMsg.textContent = e.message || 'Something went wrong.';
+      authMsg.className = 'auth-msg error';
+    }
+    authSubmit.disabled = false;
+  });
+
+  logoutBtn.addEventListener('click', async ()=>{
+    endSession();
+  });
+
+  async function restoreSession(){
+    const token = localStorage.getItem(TOKEN_KEY);
+    if(!token){
+      showAuth();
+      return;
+    }
+
+    try{
+      const data = await apiFetch('/auth/me');
+      currentUser = data.user;
+      showApp();
+    }catch(e){
+      endSession('Your session expired. Please sign in again.');
+    }
+  }
+
+  function showAuth(message){
+    authScreen.style.display = 'flex';
+    appRoot.style.display = 'none';
+    authPassword.value = '';
+    authConfirm.value = '';
+    if(message){
+      authMsg.textContent = message;
+      authMsg.className = 'auth-msg error';
+    } else {
+      authMsg.textContent = '';
+      authMsg.className = 'auth-msg';
+    }
+  }
+  function showApp(){
+    authScreen.style.display = 'none';
+    appRoot.style.display = 'flex';
+    userEmail.textContent = currentUser.email;
+    if(!boardLoaded){
+      boardLoaded = true;
+      loadBoard();
+    }
+  }
+
+  // =========================================================
+  //  BOARD PERSISTENCE
+  // =========================================================
+  async function loadBoard(){
+    try{
+      const data = await apiFetch('/board');
+      state.notes = data.notes || [];
+      state.connections = data.connections || [];
+      saveStatus.textContent = 'Saved';
+    }catch(e){
+      if(e.status === 401){
+        endSession('Please sign in again to load your board.');
+        return;
+      }
+      saveStatus.textContent = 'Could not load board';
+    }
+    renderAll();
+    updateEmptyState();
+  }
+
+  function scheduleSave(){
+    if(!currentUser) return;
+    saveStatus.textContent = 'Saving…';
+    saveStatus.classList.add('saving');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async ()=>{
+      try{
+        await apiFetch('/board', {
+          method: 'PUT',
+          body: JSON.stringify({
+          notes: state.notes,
+          connections: state.connections,
+          })
+        });
+        saveStatus.textContent = 'Saved';
+      }catch(e){
+        if(e.status === 401){
+          endSession('Please sign in again to keep saving changes.');
+          return;
+        }
+        saveStatus.textContent = 'Save failed';
+      }
+      saveStatus.classList.remove('saving');
+    }, 450);
+  }
+
+  function updateEmptyState(){
+    emptyState.style.display = state.notes.length ? 'none' : 'block';
+  }
+
+  function updateBoardStats(){
+    boardStats.textContent = `${state.notes.length} note${state.notes.length === 1 ? '' : 's'} • ${state.connections.length} link${state.connections.length === 1 ? '' : 's'}`;
+  }
+
+  // =========================================================
+  //  SWATCHES
+  // =========================================================
+  COLORS.forEach(c=>{
+    const b = document.createElement('div');
+    b.className = 'swatch';
+    b.style.background = c.bg;
+    b.title = 'Add ' + c.name + ' note';
+    b.addEventListener('click', ()=> addNoteAtViewCenter(c.name));
+    swatchesEl.appendChild(b);
+  });
+  function colorOf(name){ return COLORS.find(c=>c.name===name) || COLORS[0]; }
+
+  // =========================================================
+  //  VIEW TRANSFORM
+  // =========================================================
+  function applyView(){
+    world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+    zoomPct.textContent = Math.round(view.scale*100) + '%';
+  }
+  function screenToWorld(sx, sy){
+    const rect = canvasWrap.getBoundingClientRect();
+    return {
+      x: (sx - rect.left - view.x) / view.scale,
+      y: (sy - rect.top - view.y) / view.scale
+    };
+  }
+
+  // =========================================================
+  //  NOTES
+  // =========================================================
+  function addNoteAtViewCenter(colorName){
+    const rect = canvasWrap.getBoundingClientRect();
+    const center = screenToWorld(rect.left + rect.width/2, rect.top + rect.height/2);
+    const jitter = () => (Math.random()-0.5)*60;
+    createNote(center.x - 110 + jitter(), center.y - 65 + jitter(), colorName);
+  }
+
+  function createNote(x, y, colorName){
+    const note = { id: 'n'+Date.now()+Math.floor(Math.random()*999), x, y, w:220, h:140, color: colorName || 'yellow', text:'' };
+    state.notes.push(note);
+    renderNote(note);
+    updateEmptyState();
+    updateBoardStats();
+    scheduleSave();
+    const el = noteEls.get(note.id);
+    const body = el.querySelector('.note-body');
+    setTimeout(()=>{ body.focus(); }, 30);
+    return note;
+  }
+
+  function renderAll(){
+    noteEls.forEach(el=>el.remove());
+    noteEls.clear();
+    state.notes.forEach(renderNote);
+    renderConnections();
+    updateBoardStats();
+  }
+
+  function renderNote(note){
+    const c = colorOf(note.color);
+    const el = document.createElement('div');
+    el.className = 'note';
+    el.dataset.id = note.id;
+    positionNoteEl(el, note);
+    el.style.background = c.bg;
+    el.style.borderColor = c.border;
+    el.style.color = c.text;
+
+    const head = document.createElement('div');
+    head.className = 'note-head';
+    const del = document.createElement('button');
+    del.className = 'note-del';
+    del.textContent = '×';
+    del.title = 'Delete note';
+    del.addEventListener('click', (e)=>{ e.stopPropagation(); deleteNote(note.id); });
+    head.appendChild(del);
+
+    const body = document.createElement('div');
+    body.className = 'note-body';
+    body.contentEditable = 'true';
+    body.setAttribute('data-placeholder', 'Type something…');
+    body.textContent = note.text || '';
+    body.addEventListener('input', ()=>{ note.text = body.textContent; scheduleSave(); });
+    body.addEventListener('mousedown', (e)=> e.stopPropagation());
+    body.addEventListener('click', (e)=> e.stopPropagation());
+
+    const resize = document.createElement('div');
+    resize.className = 'resize-handle';
+    resize.innerHTML = '<svg viewBox="0 0 14 14"><path d="M12 2 2 12M12 7 7 12M12 12h.01" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
+
+    el.appendChild(head);
+    el.appendChild(body);
+    el.appendChild(resize);
+    world.appendChild(el);
+    noteEls.set(note.id, el);
+
+    head.addEventListener('mousedown', (e)=> startDragNote(e, note));
+    el.addEventListener('click', (e)=>{
+      if(!connectMode) return;
+      e.stopPropagation();
+      handleConnectClick(note.id, el);
+    });
+    resize.addEventListener('mousedown', (e)=> startResizeNote(e, note));
+
+    return el;
+  }
+
+  function positionNoteEl(el, note){
+    el.style.left = note.x + 'px';
+    el.style.top = note.y + 'px';
+    el.style.width = note.w + 'px';
+    el.style.height = note.h + 'px';
+  }
+
+  function deleteNote(id){
+    state.notes = state.notes.filter(n=>n.id!==id);
+    state.connections = state.connections.filter(c=>c.from!==id && c.to!==id);
+    const el = noteEls.get(id);
+    if(el) el.remove();
+    noteEls.delete(id);
+    if(pendingSource === id) pendingSource = null;
+    renderConnections();
+    updateEmptyState();
+    updateBoardStats();
+    scheduleSave();
+  }
+
+  // ---------- dragging ----------
+  let dragCtx = null;
+  function startDragNote(e, note){
+    e.stopPropagation(); e.preventDefault();
+    dragCtx = { note, startX: e.clientX, startY: e.clientY, origX: note.x, origY: note.y };
+    document.addEventListener('mousemove', onDragNote);
+    document.addEventListener('mouseup', endDragNote);
+  }
+  function onDragNote(e){
+    if(!dragCtx) return;
+    const dx = (e.clientX - dragCtx.startX) / view.scale;
+    const dy = (e.clientY - dragCtx.startY) / view.scale;
+    dragCtx.note.x = dragCtx.origX + dx;
+    dragCtx.note.y = dragCtx.origY + dy;
+    positionNoteEl(noteEls.get(dragCtx.note.id), dragCtx.note);
+    renderConnections();
+  }
+  function endDragNote(){
+    document.removeEventListener('mousemove', onDragNote);
+    document.removeEventListener('mouseup', endDragNote);
+    if(dragCtx) scheduleSave();
+    dragCtx = null;
+  }
+
+  // ---------- resizing ----------
+  let resizeCtx = null;
+  function startResizeNote(e, note){
+    e.stopPropagation(); e.preventDefault();
+    resizeCtx = { note, startX: e.clientX, startY: e.clientY, origW: note.w, origH: note.h };
+    document.addEventListener('mousemove', onResizeNote);
+    document.addEventListener('mouseup', endResizeNote);
+  }
+  function onResizeNote(e){
+    if(!resizeCtx) return;
+    const dx = (e.clientX - resizeCtx.startX) / view.scale;
+    const dy = (e.clientY - resizeCtx.startY) / view.scale;
+    resizeCtx.note.w = Math.max(160, resizeCtx.origW + dx);
+    resizeCtx.note.h = Math.max(110, resizeCtx.origH + dy);
+    positionNoteEl(noteEls.get(resizeCtx.note.id), resizeCtx.note);
+    renderConnections();
+  }
+  function endResizeNote(){
+    document.removeEventListener('mousemove', onResizeNote);
+    document.removeEventListener('mouseup', endResizeNote);
+    if(resizeCtx) scheduleSave();
+    resizeCtx = null;
+  }
+
+  // =========================================================
+  //  CONNECTIONS
+  // =========================================================
+  function noteCenter(id){
+    const n = state.notes.find(n=>n.id===id);
+    if(!n) return {x:0,y:0};
+    return { x: n.x + n.w/2, y: n.y + n.h/2 };
+  }
+
+  function renderConnections(){
+    connSvg.innerHTML = '';
+    state.connections.forEach(conn=>{
+      const a = noteCenter(conn.from), b = noteCenter(conn.to);
+      const mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
+      const dx = (b.x-a.x)*0.25;
+      const path = `M ${a.x} ${a.y} C ${a.x+dx} ${a.y}, ${b.x-dx} ${b.y}, ${b.x} ${b.y}`;
+      const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+      g.setAttribute('class','conn-group');
+      g.dataset.id = conn.id;
+
+      const hit = document.createElementNS('http://www.w3.org/2000/svg','path');
+      hit.setAttribute('class','conn-hit'); hit.setAttribute('d', path);
+      const line = document.createElementNS('http://www.w3.org/2000/svg','path');
+      line.setAttribute('class','conn-line'); line.setAttribute('d', path);
+
+      g.appendChild(hit); g.appendChild(line);
+      g.style.pointerEvents = 'stroke';
+      g.addEventListener('mouseenter', ()=> showConnDelete(conn.id, mx, my));
+      g.addEventListener('mouseleave', ()=> hideConnDeleteSoon());
+      connSvg.appendChild(g);
+    });
+  }
+
+  function showConnDelete(id, mx, my){
+    hoveredConnId = id;
+    connDelBtn.style.display = 'flex';
+    connDelBtn.style.left = mx + 'px';
+    connDelBtn.style.top = my + 'px';
+  }
+  let hideTimer = null;
+  function hideConnDeleteSoon(){
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(()=>{ connDelBtn.style.display='none'; }, 250);
+  }
+  connDelBtn.addEventListener('mouseenter', ()=> clearTimeout(hideTimer));
+  connDelBtn.addEventListener('mouseleave', hideConnDeleteSoon);
+  connDelBtn.addEventListener('click', ()=>{
+    if(!hoveredConnId) return;
+    state.connections = state.connections.filter(c=>c.id!==hoveredConnId);
+    connDelBtn.style.display = 'none';
+    renderConnections();
+    updateBoardStats();
+    scheduleSave();
+  });
+
+  function handleConnectClick(noteId, el){
+    if(!pendingSource){
+      pendingSource = noteId;
+      el.classList.add('selected-source');
+      return;
+    }
+    if(pendingSource === noteId){
+      el.classList.remove('selected-source');
+      pendingSource = null;
+      return;
+    }
+    const exists = state.connections.some(c =>
+      (c.from===pendingSource && c.to===noteId) || (c.from===noteId && c.to===pendingSource));
+    if(!exists){
+      state.connections.push({ id:'c'+Date.now()+Math.floor(Math.random()*999), from: pendingSource, to: noteId });
+      renderConnections();
+      updateBoardStats();
+      scheduleSave();
+    }
+    const prevEl = noteEls.get(pendingSource);
+    if(prevEl) prevEl.classList.remove('selected-source');
+    pendingSource = null;
+  }
+
+  connectBtn.addEventListener('click', ()=>{
+    connectMode = !connectMode;
+    connectBtn.classList.toggle('active', connectMode);
+    canvasWrap.classList.toggle('connect-mode', connectMode);
+    hintBanner.classList.toggle('show', connectMode);
+    if(!connectMode && pendingSource){
+      const el = noteEls.get(pendingSource);
+      if(el) el.classList.remove('selected-source');
+      pendingSource = null;
+    }
+  });
+
+  clearBtn.addEventListener('click', ()=>{
+    if(!state.notes.length) return;
+    if(!confirm('Clear the whole board? This removes all notes and connections.')) return;
+    state.notes = [];
+    state.connections = [];
+    renderAll();
+    updateEmptyState();
+    scheduleSave();
+  });
+
+  // ---------- panning ----------
+  let panCtx = null;
+  canvasWrap.addEventListener('mousedown', (e)=>{
+    if(e.target !== canvasWrap && e.target !== world) return;
+    if(connectMode) return;
+    panCtx = { startX: e.clientX, startY: e.clientY, origX: view.x, origY: view.y };
+    canvasWrap.classList.add('panning');
+  });
+  document.addEventListener('mousemove', (e)=>{
+    if(!panCtx) return;
+    view.x = panCtx.origX + (e.clientX - panCtx.startX);
+    view.y = panCtx.origY + (e.clientY - panCtx.startY);
+    applyView();
+  });
+  document.addEventListener('mouseup', ()=>{
+    panCtx = null;
+    canvasWrap.classList.remove('panning');
+  });
+
+  canvasWrap.addEventListener('dblclick', (e)=>{
+    if(e.target !== canvasWrap && e.target !== world) return;
+    const p = screenToWorld(e.clientX, e.clientY);
+    createNote(p.x - 110, p.y - 65, COLORS[Math.floor(Math.random()*COLORS.length)].name);
+  });
+
+  // ---------- zoom ----------
+  function setZoom(newScale, pivotX, pivotY){
+    newScale = Math.min(2, Math.max(0.35, newScale));
+    const rect = canvasWrap.getBoundingClientRect();
+    const px = pivotX!==undefined ? pivotX - rect.left : rect.width/2;
+    const py = pivotY!==undefined ? pivotY - rect.top : rect.height/2;
+    const worldX = (px - view.x) / view.scale;
+    const worldY = (py - view.y) / view.scale;
+    view.scale = newScale;
+    view.x = px - worldX*view.scale;
+    view.y = py - worldY*view.scale;
+    applyView();
+  }
+  canvasWrap.addEventListener('wheel', (e)=>{
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.08 : 0.92;
+    setZoom(view.scale * factor, e.clientX, e.clientY);
+  }, { passive:false });
+
+  document.getElementById('zoomIn').addEventListener('click', ()=> setZoom(view.scale*1.15));
+  document.getElementById('zoomOut').addEventListener('click', ()=> setZoom(view.scale*0.87));
+  document.getElementById('zoomReset').addEventListener('click', ()=>{
+    view = { x:-1700, y:-1300, scale:1 };
+    applyView();
+  });
+
+  applyView();
+  updateBoardStats();
+  restoreSession();
+})();
+</script>
+</body>
+</html>
