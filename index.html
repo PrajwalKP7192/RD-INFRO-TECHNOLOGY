@@ -2,10 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<<<<<<< HEAD
 <title>Corkboard</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+=======
+<title>Corkboard — Sign in</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+>>>>>>> 94daae82ff86e7b588367013ba6d2ba0dcc4bcb4
 <style>
   :root{
     --canvas-bg:#1e2226;
@@ -22,7 +30,10 @@
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--canvas-bg);
     font-family:'Inter',sans-serif;color:var(--text-primary);}
+<<<<<<< HEAD
   .app{display:flex;flex-direction:column;height:100vh;width:100vw;}
+=======
+>>>>>>> 94daae82ff86e7b588367013ba6d2ba0dcc4bcb4
   button,input{font-family:inherit;}
 
   /* ---------- Auth screen ---------- */
@@ -39,7 +50,10 @@
   .auth-brand{display:flex;align-items:center;gap:8px;margin-bottom:22px;}
   .auth-brand .pin{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent-dim);}
   .auth-brand h1{font-family:'Space Grotesk',sans-serif;font-size:19px;font-weight:600;margin:0;}
+<<<<<<< HEAD
   .auth-subtitle{margin:-8px 0 18px;font-size:12.5px;line-height:1.5;color:var(--text-muted);}
+=======
+>>>>>>> 94daae82ff86e7b588367013ba6d2ba0dcc4bcb4
   .auth-tabs{display:flex;gap:4px;background:var(--chrome-bg-2);border-radius:9px;padding:3px;margin-bottom:20px;}
   .auth-tab{flex:1;text-align:center;padding:8px 0;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;color:var(--text-muted);}
   .auth-tab.active{background:var(--accent);color:#241c0a;}
@@ -59,6 +73,7 @@
   .auth-msg{font-size:12.5px;margin-top:12px;line-height:1.5;text-align:center;}
   .auth-msg.error{color:var(--danger);}
   .auth-msg.ok{color:#7fd6a9;}
+<<<<<<< HEAD
   .auth-hint{margin-top:12px;font-size:12px;line-height:1.5;color:var(--text-muted);text-align:center;}
 
   /* ---------- Toolbar ---------- */
@@ -207,6 +222,9 @@
     .user-chip{width:100%;justify-content:space-between;order:5;}
     .metric-pill{min-width:0;}
   }
+=======
+  .auth-forgot{display:block;text-align:center;margin-top:14px;font-size:12px;color:var(--text-muted);cursor:pointer;text-decoration:underline;}
+>>>>>>> 94daae82ff86e7b588367013ba6d2ba0dcc4bcb4
 </style>
 </head>
 <body>
@@ -215,7 +233,10 @@
 <div class="auth-screen" id="authScreen">
   <div class="auth-card">
     <div class="auth-brand"><div class="pin"></div><h1>Corkboard</h1></div>
+<<<<<<< HEAD
     <p class="auth-subtitle">Plan ideas, connect notes, and save a private board to your account.</p>
+=======
+>>>>>>> 94daae82ff86e7b588367013ba6d2ba0dcc4bcb4
     <div class="auth-tabs">
       <div class="auth-tab active" id="tabSignin">Sign in</div>
       <div class="auth-tab" id="tabSignup">Sign up</div>
@@ -228,6 +249,7 @@
       <label>Password</label>
       <input type="password" id="authPassword" placeholder="••••••••" autocomplete="current-password">
     </div>
+<<<<<<< HEAD
     <div class="auth-field" id="authConfirmWrap" style="display:none;">
       <label>Confirm password</label>
       <input type="password" id="authConfirm" placeholder="Repeat your password" autocomplete="new-password">
@@ -280,10 +302,16 @@
       <svg class="connections" id="connSvg"></svg>
       <button class="conn-del-btn" id="connDelBtn">×</button>
     </div>
+=======
+    <button class="auth-submit" id="authSubmit">Sign in</button>
+    <div class="auth-msg" id="authMsg"></div>
+    <div class="auth-forgot" id="authForgot">Forgot password?</div>
+>>>>>>> 94daae82ff86e7b588367013ba6d2ba0dcc4bcb4
   </div>
 </div>
 
 <script>
+<<<<<<< HEAD
 const API_BASE = window.location.protocol === 'file:'
   ? 'http://localhost:5050/api'
   : `${window.location.origin}/api`;
@@ -302,10 +330,29 @@ const TOKEN_KEY = 'corkboardToken';
   // ---------- DOM refs ----------
   const authScreen = document.getElementById('authScreen');
   const appRoot = document.getElementById('appRoot');
+=======
+/* =======================================================================
+   SUPABASE SETUP — paste your own project's values here.
+   Find them in Supabase: Project Settings -> API -> "Project URL" and
+   "anon public" key. Use the SAME values in corkboard.html.
+   ======================================================================= */
+const SUPABASE_URL = "YOUR_SUPABASE_URL";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+let sb = null;
+try{
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}catch(e){
+  console.error('Supabase client failed to initialize — set real SUPABASE_URL / SUPABASE_ANON_KEY values.', e);
+}
+
+(function(){
+>>>>>>> 94daae82ff86e7b588367013ba6d2ba0dcc4bcb4
   const tabSignin = document.getElementById('tabSignin');
   const tabSignup = document.getElementById('tabSignup');
   const authEmail = document.getElementById('authEmail');
   const authPassword = document.getElementById('authPassword');
+<<<<<<< HEAD
   const authConfirm = document.getElementById('authConfirm');
   const authConfirmWrap = document.getElementById('authConfirmWrap');
   const authSubmit = document.getElementById('authSubmit');
@@ -408,12 +455,23 @@ const TOKEN_KEY = 'corkboardToken';
   // =========================================================
   //  AUTH
   // =========================================================
+=======
+  const authSubmit = document.getElementById('authSubmit');
+  const authMsg = document.getElementById('authMsg');
+  const authForgot = document.getElementById('authForgot');
+
+  let authMode = 'signin'; // or 'signup'
+
+>>>>>>> 94daae82ff86e7b588367013ba6d2ba0dcc4bcb4
   function setAuthMode(mode){
     authMode = mode;
     tabSignin.classList.toggle('active', mode==='signin');
     tabSignup.classList.toggle('active', mode==='signup');
     authSubmit.textContent = mode==='signin' ? 'Sign in' : 'Create account';
+<<<<<<< HEAD
     authConfirmWrap.style.display = mode === 'signup' ? 'block' : 'none';
+=======
+>>>>>>> 94daae82ff86e7b588367013ba6d2ba0dcc4bcb4
     authMsg.textContent = '';
     authMsg.className = 'auth-msg';
   }
@@ -421,6 +479,14 @@ const TOKEN_KEY = 'corkboardToken';
   tabSignup.addEventListener('click', ()=> setAuthMode('signup'));
 
   authSubmit.addEventListener('click', async ()=>{
+<<<<<<< HEAD
+=======
+    if(!sb){
+      authMsg.textContent = 'Supabase isn\'t configured yet — add your SUPABASE_URL and SUPABASE_ANON_KEY.';
+      authMsg.className = 'auth-msg error';
+      return;
+    }
+>>>>>>> 94daae82ff86e7b588367013ba6d2ba0dcc4bcb4
     const email = authEmail.value.trim();
     const password = authPassword.value;
     if(!email || !password){
@@ -428,15 +494,19 @@ const TOKEN_KEY = 'corkboardToken';
       authMsg.className = 'auth-msg error';
       return;
     }
+<<<<<<< HEAD
     if(authMode === 'signup' && password !== authConfirm.value){
       authMsg.textContent = 'Passwords do not match.';
       authMsg.className = 'auth-msg error';
       return;
     }
+=======
+>>>>>>> 94daae82ff86e7b588367013ba6d2ba0dcc4bcb4
     authSubmit.disabled = true;
     authMsg.textContent = '';
     authMsg.className = 'auth-msg';
     try{
+<<<<<<< HEAD
       const body = JSON.stringify({ email, password });
       const path = authMode === 'signin' ? '/auth/login' : '/auth/signup';
       const data = await apiFetch(path, { method: 'POST', body });
@@ -448,6 +518,21 @@ const TOKEN_KEY = 'corkboardToken';
 
       completeAuth(data);
       authEmail.value = email;
+=======
+      if(authMode === 'signin'){
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if(error) throw error;
+        // onAuthStateChange below handles the redirect
+      } else {
+        const { data, error } = await sb.auth.signUp({ email, password });
+        if(error) throw error;
+        if(data.user && !data.session){
+          authMsg.textContent = 'Account created — check your email to confirm, then sign in.';
+          authMsg.className = 'auth-msg ok';
+        }
+        // if data.session exists (email confirm disabled), onAuthStateChange fires and redirects
+      }
+>>>>>>> 94daae82ff86e7b588367013ba6d2ba0dcc4bcb4
     }catch(e){
       authMsg.textContent = e.message || 'Something went wrong.';
       authMsg.className = 'auth-msg error';
@@ -455,6 +540,7 @@ const TOKEN_KEY = 'corkboardToken';
     authSubmit.disabled = false;
   });
 
+<<<<<<< HEAD
   logoutBtn.addEventListener('click', async ()=>{
     endSession();
   });
@@ -883,6 +969,46 @@ const TOKEN_KEY = 'corkboardToken';
   applyView();
   updateBoardStats();
   restoreSession();
+=======
+  authForgot.addEventListener('click', async ()=>{
+    if(!sb){
+      authMsg.textContent = 'Supabase isn\'t configured yet — add your SUPABASE_URL and SUPABASE_ANON_KEY.';
+      authMsg.className = 'auth-msg error';
+      return;
+    }
+    const email = authEmail.value.trim();
+    if(!email){
+      authMsg.textContent = 'Type your email above first, then click "Forgot password?" again.';
+      authMsg.className = 'auth-msg error';
+      return;
+    }
+    try{
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href });
+      if(error) throw error;
+      authMsg.textContent = 'Password reset email sent — check your inbox.';
+      authMsg.className = 'auth-msg ok';
+    }catch(e){
+      authMsg.textContent = e.message || 'Could not send reset email.';
+      authMsg.className = 'auth-msg error';
+    }
+  });
+
+  // ---------- redirect to the board once a session exists ----------
+  if(sb){
+    sb.auth.onAuthStateChange((event, session)=>{
+      if(session && session.user){
+        window.location.href = 'corkboard.html';
+      }
+    });
+
+    // in case a session already exists when this page loads (e.g. back button)
+    sb.auth.getSession().then(({ data })=>{
+      if(data.session){
+        window.location.href = 'corkboard.html';
+      }
+    });
+  }
+>>>>>>> 94daae82ff86e7b588367013ba6d2ba0dcc4bcb4
 })();
 </script>
 </body>
